@@ -1,0 +1,122 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recipes</title>
+    <link rel="stylesheet" href="{% static 'recipes/style.css' %}" />
+  </head>
+  <body>
+    <header class="header">
+      <h1>KitchenLab</h1>
+      <h2 class="subtitle">
+        where you create and keep what nourishes body and soul!
+      </h2>
+      <a href="{% url 'add_recipe' %}" class="add-btn">+ Add Recipe</a>
+    </header>
+
+    <main class="recipes-container">
+      {% for recipe in recipes %}
+      <div class="recipe-card">
+        {% if recipe.image %}
+        <img
+          src="{{ recipe.image.url }}"
+          alt="{{ recipe.name }}"
+          class="recipe-img"
+          onclick="toggleDetails({{ recipe.id }})"
+          style="cursor: pointer"
+        />
+        {% endif %}
+        <div class="recipe-content">
+          <h2 onclick="toggleDetails({{ recipe.id }})" style="cursor: pointer">
+            {{ recipe.name }}
+          </h2>
+          <p><strong>Category:</strong> {{ recipe.category }}</p>
+          <p><strong>Difficulty:</strong> {{ recipe.difficulty }}</p>
+          <p><strong>Prep Time:</strong> {{ recipe.prep_time }} min</p>
+
+          <div class="stars" data-recipe-id="{{ recipe.id }}">
+            {% for i in "12345" %}
+            <span class="star" data-value="{{ forloop.counter }}">
+              {% if forloop.counter <= recipe.rating %}★{% else %}☆{% endif %}
+            </span>
+            {% endfor %}
+          </div>
+
+          <div id="details-{{ recipe.id }}" class="recipe-details">
+            <h3>Ingredients</h3>
+            <p>{{ recipe.ingredients }}</p>
+            <h3>Instructions</h3>
+            <p>{{ recipe.instructions }}</p>
+          </div>
+
+          {% if recipe.created_by == user %}
+          <form
+            action="{% url 'delete_recipe' recipe.id %}"
+            method="POST"
+            class="delete-form"
+          >
+            {% csrf_token %}
+            <button type="submit" class="delete-btn">Delete</button>
+          </form>
+          {% endif %}
+        </div>
+      </div>
+      {% empty %}
+      <p class="empty-msg">No recipes added yet.</p>
+      {% endfor %}
+    </main>
+
+    <script>
+      function toggleDetails(id) {
+        const details = document.getElementById(`details-${id}`);
+        if (details.classList.contains("show")) {
+          details.classList.remove("show");
+        } else {
+          details.classList.add("show");
+        }
+      }
+    </script>
+
+    <script>
+      document.querySelectorAll(".stars").forEach((starContainer) => {
+        const stars = starContainer.querySelectorAll(".star");
+        const recipeId = starContainer.dataset.recipeId;
+
+        stars.forEach((star) => {
+          star.addEventListener("mouseover", () => {
+            let val = star.dataset.value;
+            stars.forEach((s) => s.classList.remove("hovered"));
+            for (let i = 0; i < val; i++) {
+              stars[i].classList.add("hovered");
+            }
+          });
+
+          star.addEventListener("mouseout", () => {
+            stars.forEach((s) => s.classList.remove("hovered"));
+          });
+
+          star.addEventListener("click", () => {
+            let rating = star.dataset.value;
+
+            fetch(`/rate-recipe/${recipeId}/`, {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+                "X-CSRFToken": "{{ csrf_token }}",
+              },
+              body: JSON.stringify({ rating: rating }),
+            })
+              .then((res) => res.json())
+              .then((data) => {
+                stars.forEach((s, i) => {
+                  s.textContent = i < rating ? "★" : "☆";
+                });
+              });
+          });
+        });
+      });
+    </script>
+  </body>
+</html>
