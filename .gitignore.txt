@@ -1,0 +1,17 @@
+# Node
+node_modules/
+
+# Logs e históricos
+*.log
+*.tmp
+
+# Sistema
+Desktop/
+Documents/
+AppData/
+*.exe
+*.DS_Store
+
+# Outros que não precisam
+*.class
+*.pyc
